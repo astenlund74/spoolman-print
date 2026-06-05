@@ -13,11 +13,16 @@ import type { Spool } from './types/spoolman'
 declare global { interface Window { __APP_CONFIG__?: { SPOOLMAN_URL?: string } } }
 declare const __SPOOLMAN_PUBLIC_URL__: string
 
+// spoolUrlBase always comes from runtime config — never from localStorage.
+// This ensures the QR code URL is always correct regardless of cached settings.
+const RUNTIME_SPOOLMAN_URL =
+  window.__APP_CONFIG__?.SPOOLMAN_URL ?? (__SPOOLMAN_PUBLIC_URL__ || 'http://spoolman.local')
+
 const DEFAULT_LABEL_SETTINGS: LabelSettings = {
   widthMm: 40,
   heightMm: 30,
   dpi: 8,
-  spoolUrlBase: window.__APP_CONFIG__?.SPOOLMAN_URL ?? (__SPOOLMAN_PUBLIC_URL__ || 'http://spoolman.local'),
+  spoolUrlBase: RUNTIME_SPOOLMAN_URL,
   qrSizePct: 60,
   textSizePct: 50,
 }
@@ -25,7 +30,11 @@ const DEFAULT_LABEL_SETTINGS: LabelSettings = {
 function loadLabelSettings(): LabelSettings {
   try {
     const raw = localStorage.getItem('labelSettings')
-    if (raw) return { ...DEFAULT_LABEL_SETTINGS, ...JSON.parse(raw) }
+    if (raw) {
+      const stored = JSON.parse(raw)
+      // Always override spoolUrlBase with the runtime value — ignore any cached URL
+      return { ...DEFAULT_LABEL_SETTINGS, ...stored, spoolUrlBase: RUNTIME_SPOOLMAN_URL }
+    }
   } catch { /* ignore */ }
   return DEFAULT_LABEL_SETTINGS
 }
