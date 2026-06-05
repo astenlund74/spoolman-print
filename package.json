@@ -10,12 +10,12 @@
   },
   "dependencies": {
     "qrcode": "^1.5.4",
-    "react": "^19.1.0",
+    "react": "^19.2.7",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
     "@types/qrcode": "^1.5.5",
-    "@types/react": "^19.1.4",
+    "@types/react": "^19.2.16",
     "@types/react-dom": "^19.1.5",
     "@types/w3c-web-hid": "^1.0.6",
     "@vitejs/plugin-react": "^4.4.1",
