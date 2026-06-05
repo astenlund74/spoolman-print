@@ -10,11 +10,14 @@ import type { LabelSettings } from './lib/label'
 import { renderLabel } from './lib/label'
 import type { Spool } from './types/spoolman'
 
+declare global { interface Window { __APP_CONFIG__?: { SPOOLMAN_URL?: string } } }
+declare const __SPOOLMAN_PUBLIC_URL__: string
+
 const DEFAULT_LABEL_SETTINGS: LabelSettings = {
   widthMm: 40,
   heightMm: 30,
   dpi: 8,
-  spoolUrlBase: 'http://spoolman.local',
+  spoolUrlBase: window.__APP_CONFIG__?.SPOOLMAN_URL ?? (__SPOOLMAN_PUBLIC_URL__ || 'http://spoolman.local'),
   qrSizePct: 60,
   textSizePct: 50,
 }

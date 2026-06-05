@@ -37,8 +37,14 @@ function findSpoolByTag(spools: Spool[], uuid: string | undefined): Spool | unde
   })
 }
 
+/** A tray has filament if it has a name (RFID or Bambu Studio) or at least a material reported */
+function hasFilament(tray: HATray): boolean {
+  if (tray.material) return true
+  return !!(tray.name && tray.name !== 'Empty')
+}
+
 function isUnmapped(tray: HATray): boolean {
-  if (!tray.name || tray.name === 'Empty') return false
+  if (!hasFilament(tray)) return false
   const assigned = tray.assigned_spool ?? tray.assignedSpool
   return assigned == null
 }
@@ -197,7 +203,7 @@ function TrayListView({ onSelect, spools }: { onSelect: (tray: HATray, printerNa
     </div>
   )
 
-  const hasTrays = printers.some(p => (p.trays ?? []).some(t => t.name && t.name !== 'Empty'))
+  const hasTrays = printers.some(p => (p.trays ?? []).some(t => hasFilament(t)))
   const hasUnmapped = printers.some(p => (p.trays ?? []).some(t => isUnmapped(t) || isMismatched(t)))
 
   return (
@@ -221,47 +227,70 @@ function TrayListView({ onSelect, spools }: { onSelect: (tray: HATray, printerNa
 
       {printers.map(printer => {
         const visibleTrays = (printer.trays ?? [])
-          .filter(t => t.name && t.name !== 'Empty')
-          .sort((a, b) => a.tray_number - b.tray_number)
+          .filter(t => hasFilament(t))
+          .sort((a, b) => {
+            // Sort by AMS unit name first, then tray number within each unit
+            const unitA = a.ams_unit_name ?? ''
+            const unitB = b.ams_unit_name ?? ''
+            if (unitA !== unitB) return unitA.localeCompare(unitB)
+            return a.tray_number - b.tray_number
+          })
         if (!visibleTrays.length) return null
+
+        // Group trays by AMS unit
+        const groups: { unitName: string; trays: typeof visibleTrays }[] = []
+        for (const tray of visibleTrays) {
+          const unitName = tray.ams_unit_name ?? ''
+          const last = groups[groups.length - 1]
+          if (last && last.unitName === unitName) last.trays.push(tray)
+          else groups.push({ unitName, trays: [tray] })
+        }
+
         return (
           <div key={printer.id} className="tray-printer-group">
             <div className="tray-printer-header">{printer.name}</div>
-            {visibleTrays.map(tray => {
-              const mapped = !isUnmapped(tray) && !isMismatched(tray)
-              const mismatched = isMismatched(tray)
-              const info = assignedInfo(tray)
-              const existingSpool = mismatched ? findSpoolByTag(spools, tray.tray_uuid) : undefined
-              return (
-                <div key={tray.entity_id} className={`tray-row${mapped ? ' tray-row--mapped' : mismatched ? ' tray-row--mismatch' : ''}`}>
-                  <span className="tray-color" style={{ background: toInputColor(tray.color) }} />
-                  <span className="tray-info">
-                    <span className="tray-name">{tray.name}</span>
-                    <span className="tray-sub">
-                      Tray {tray.tray_number}
-                      {tray.material ? ` · ${tray.material}` : ''}
-                      {tray.remaining_weight != null && tray.remaining_weight >= 0 ? ` · ${Math.round(tray.remaining_weight)} % left` : ''}
-                    </span>
-                  </span>
-                  {mapped ? (
-                    <span className="badge badge--ok">
-                      {info?.filament?.name ?? 'Mapped'}
-                    </span>
-                  ) : mismatched ? (
-                    <span title={tray.mismatch?.message} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
-                      <span className="badge badge--warn">⚠ Mismatch</span>
-                      <button className="btn btn-secondary btn-sm" onClick={() => onSelect(tray, printer.name)}>
-                        {existingSpool ? 'Re-register →' : 'Register new →'}
-                      </button>
-                    </span>
-                  ) : (
-                    <button className="btn btn-primary btn-sm" onClick={() => onSelect(tray, printer.name)}>
-                      Register →
-                    </button>
-                  )}
-                </div>
-              )
-            })}
+            {groups.map(group => (
+              <div key={group.unitName} className="tray-ams-group">
+                {group.unitName && (
+                  <div className="tray-ams-header">{group.unitName}</div>
+                )}
+                {group.trays.map(tray => {
+                  const mapped = !isUnmapped(tray) && !isMismatched(tray)
+                  const mismatched = isMismatched(tray)
+                  const info = assignedInfo(tray)
+                  const existingSpool = mismatched ? findSpoolByTag(spools, tray.tray_uuid) : undefined
+                  return (
+                    <div key={tray.entity_id} className={`tray-row${mapped ? ' tray-row--mapped' : mismatched ? ' tray-row--mismatch' : ''}`}>
+                      <span className="tray-color" style={{ background: toInputColor(tray.color) }} />
+                      <span className="tray-info">
+                        <span className="tray-name">{tray.name && tray.name !== 'Empty' ? tray.name : tray.material ?? 'Unknown filament'}</span>
+                        <span className="tray-sub">
+                          Tray {tray.tray_number}
+                          {tray.material ? ` · ${tray.material}` : ''}
+                          {tray.remaining_weight != null && tray.remaining_weight >= 0 ? ` · ${Math.round(tray.remaining_weight)} % left` : ''}
+                        </span>
+                      </span>
+                      {mapped ? (
+                        <span className="badge badge--ok">
+                          {info?.filament?.name ?? 'Mapped'}
+                        </span>
+                      ) : mismatched ? (
+                        <span title={tray.mismatch?.message} style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
+                          <span className="badge badge--warn">⚠ Mismatch</span>
+                          <button className="btn btn-secondary btn-sm" onClick={() => onSelect(tray, printer.name)}>
+                            {existingSpool ? 'Re-register →' : 'Register new →'}
+                          </button>
+                        </span>
+                      ) : (
+                        <button className="btn btn-primary btn-sm" onClick={() => onSelect(tray, printer.name)}>
+                          Register →
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            ))}
           </div>
         )
       })}

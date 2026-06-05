@@ -4,6 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Spoolman Print</title>
+    <!-- Runtime config injected by container entrypoint (config.js).
+         Falls back to defaults in App.tsx when running via `npm run dev`. -->
+    <script src="/config.js" onerror="window.__APP_CONFIG__=window.__APP_CONFIG__||{}"></script>
   </head>
   <body>
     <!-- lzma.js expects a Node-style process shim in browser environments -->

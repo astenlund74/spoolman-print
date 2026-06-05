@@ -28,6 +28,9 @@ spec:
               value: "http://spoolman.YOUR_NAMESPACE.svc.cluster.local:8000"
             - name: SPOOLMANSYNC_URL
               value: "http://spoolmansync.YOUR_NAMESPACE.svc.cluster.local:3000"
+            - name: SPOOLMAN_PUBLIC_URL
+              # Public URL embedded in QR codes — set to the URL users open in a browser.
+              value: "https://spoolman.YOUR_DOMAIN"
           resources:
             requests:
               cpu: "50m"
