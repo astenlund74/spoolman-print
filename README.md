@@ -43,6 +43,7 @@ docker build -t spoolman-print .
 docker run -p 8080:80 \
   -e SPOOLMAN_URL=http://spoolman.local:7912 \
   -e SPOOLMANSYNC_URL=http://spoolmansync.local:3000 \
+  -e SPOOLMAN_PUBLIC_URL=http://spoolman.local:7912 \
   spoolman-print
 ```
 
@@ -65,14 +66,15 @@ PLATFORM=linux/amd64,linux/arm64 ./scripts/build-push.sh v1.0.0
 
 ## Kubernetes
 
-The `k8s/` directory contains example manifests (Deployment, Service, Ingress) with placeholder values. Replace `YOUR_REGISTRY`, `YOUR_NAMESPACE`, and `YOUR_DOMAIN` before applying.
+The `k8s/` directory contains example manifests (Deployment, Service, Ingress) with placeholder values. Replace `YOUR_NAMESPACE` and `YOUR_DOMAIN` before applying.
 
 Environment variables required at runtime:
 
 | Variable | Description |
 |---|---|
-| `SPOOLMAN_URL` | Base URL of the Spoolman service (no trailing slash) |
-| `SPOOLMANSYNC_URL` | Base URL of the SpoolmanSync service (no trailing slash) |
+| `SPOOLMAN_URL` | Internal URL of the Spoolman service used by the nginx proxy (server-side only) |
+| `SPOOLMANSYNC_URL` | Internal URL of the SpoolmanSync service used by the nginx proxy (server-side only) |
+| `SPOOLMAN_PUBLIC_URL` | Public URL of Spoolman embedded in spool QR codes — must be reachable from users' browsers/phones |
 
 ## Credits
 

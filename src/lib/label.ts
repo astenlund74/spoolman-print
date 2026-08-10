@@ -60,16 +60,12 @@ export async function renderLabel(spool: Spool, settings: LabelSettings): Promis
     try { return JSON.parse(raw) as string } catch { return raw }
   })()
   const productLine = spool.filament.name ?? ''
-  const extruderTemp =
-    spool.filament.settings_extruder_temp != null
-      ? `${spool.filament.settings_extruder_temp} °C`
-      : ''
 
   const lines: Array<{ text: string; bold: boolean }> = [
-    { text: vendorName,   bold: true  },
-    { text: colorName,    bold: true  },
-    { text: productLine,  bold: false },
-    { text: extruderTemp, bold: false },
+    { text: vendorName,          bold: true  },
+    { text: colorName,           bold: true  },
+    { text: productLine,         bold: false },
+    { text: `#${spool.id}`,      bold: false },
   ].filter(l => l.text !== '')
 
   // Auto-fit font size: scale to fill height first, then shrink if any line is too wide.
